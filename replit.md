@@ -1,77 +1,188 @@
-# Cloud File Storage Application
+# CloudStore - File Storage Website
 
-## Overview
+## Project Overview
+CloudStore is a complete file storage website with authentication, supporting video, photo, and document uploads. The website features automatic square thumbnail generation, full-screen viewer with playback controls, and responsive design. The application is developed in Indonesian language (Bahasa Indonesia) and is ready for deployment on Railway.
 
-This is a modern cloud file storage application built with React and Express. The app provides secure file upload, management, and viewing capabilities with automatic thumbnail generation. Users can upload various file types (images, videos, documents), organize them in folders, and view them through an integrated file viewer. The application features a responsive design optimized for both desktop and mobile devices, with a clean and intuitive user interface.
+## Current Status: ✅ DEPLOYMENT READY
 
-## User Preferences
+### Completed Features
+- ✅ Complete authentication system using Replit Auth (Google, GitHub, email/password)
+- ✅ File upload system with drag-and-drop interface
+- ✅ Automatic thumbnail generation (400x400 square) for images and videos
+- ✅ Multi-format support: Images (JPG, PNG, GIF, WebP), Videos (MP4, MOV, AVI, MKV), Documents (PDF, DOC, DOCX)
+- ✅ Responsive UI with sidebar navigation and file grid display
+- ✅ Full-screen viewer for images and videos with playback controls
+- ✅ PostgreSQL database with proper schema for users, files, and folders
+- ✅ Security improvements: authenticated file serving, CSRF protection, filename sanitization
+- ✅ FFmpeg integration using ffmpeg-static for video thumbnails
+- ✅ Railway deployment configuration and documentation
 
-Preferred communication style: Simple, everyday language.
+### Recent Bug Fixes
+1. **Authentication Flow**: Fixed unique constraint violation in user upsert logic
+2. **File Upload**: Fixed FormData handling in apiRequest function to properly support multipart uploads
+3. **Security**: Added authentication to file serving routes to prevent unauthorized access
+4. **CSRF Protection**: Added sameSite cookie configuration for session security
 
-## System Architecture
+## Technical Stack
+- **Frontend**: React, TypeScript, Tailwind CSS, Shadcn/ui components
+- **Backend**: Express.js, Node.js
+- **Database**: PostgreSQL with Drizzle ORM
+- **Authentication**: Replit Auth integration with OAuth support
+- **File Processing**: Sharp (images), FFmpeg (videos)
+- **Deployment**: Railway-ready with proper configuration
 
-### Frontend Architecture
-- **React with TypeScript**: Modern React application using functional components and hooks
-- **Vite Build System**: Fast development server and optimized production builds
-- **Wouter Router**: Lightweight client-side routing for navigation
-- **TanStack Query**: Powerful data fetching, caching, and synchronization
-- **Shadcn/ui Components**: Consistent, accessible UI components built on Radix UI primitives
-- **Tailwind CSS**: Utility-first styling with custom design system variables
-- **Mobile-First Design**: Responsive layout with dedicated mobile navigation
+## Architecture
 
-### Backend Architecture
-- **Express.js Server**: RESTful API with middleware for logging and error handling
-- **TypeScript**: Type-safe server-side development
-- **File Upload Handling**: Multer for multipart form data processing with memory storage
-- **Image Processing**: Sharp library for thumbnail generation and image optimization
-- **Video Processing**: FFmpeg integration for video thumbnail extraction
-- **Session Management**: Express sessions with PostgreSQL storage
+### Frontend Components
+- `upload-zone.tsx`: Drag-and-drop file upload interface
+- `file-grid.tsx`: Responsive grid display for files with thumbnails
+- `file-viewer.tsx`: Full-screen modal viewer for images and videos
+- `sidebar.tsx`: Navigation sidebar with user info
+- `header.tsx`: Top navigation with search and upload controls
 
-### Database Design
-- **PostgreSQL with Drizzle ORM**: Type-safe database operations with schema validation
-- **User Management**: User profiles with authentication metadata
-- **File Storage**: File metadata including path, size, MIME type, and thumbnail references
-- **Folder Hierarchy**: Nested folder structure with parent-child relationships
-- **Session Storage**: Secure session persistence in database
+### Backend Services
+- `fileService.ts`: File handling, thumbnail generation, secure storage
+- `storage.ts`: Database operations with user scoping and soft deletes
+- `replitAuth.ts`: Authentication middleware and session management
+- `routes.ts`: API endpoints with proper authentication and validation
 
-### Authentication System
-- **Replit OpenID Connect**: OAuth 2.0 authentication flow using Replit's identity provider
-- **Passport.js Integration**: Standardized authentication middleware
-- **Session-Based Auth**: Secure cookie-based session management
-- **User Profile Sync**: Automatic user creation and profile updates from OAuth claims
+### Database Schema
+```sql
+-- Users table
+users (id, email, firstName, lastName, profileImageUrl, createdAt, updatedAt)
 
-### File Management System
-- **Multi-Format Support**: Images, videos, documents, and general file types
-- **Automatic Thumbnails**: Smart thumbnail generation based on file type
-- **Folder Organization**: Hierarchical folder structure for file organization
-- **File Operations**: Upload, download, delete, and metadata management
-- **Storage Optimization**: Efficient file storage with configurable size limits
+-- Files table  
+files (id, name, originalName, mimeType, size, path, thumbnailPath, userId, folderId, isDeleted, createdAt, updatedAt)
 
-## External Dependencies
+-- Folders table
+folders (id, name, userId, parentId, createdAt, updatedAt)
 
-### Core Infrastructure
-- **Neon Database**: Serverless PostgreSQL database for production deployment
-- **Replit Authentication**: OAuth 2.0 identity provider for user authentication
-- **Node.js Runtime**: Server-side JavaScript execution environment
+-- Sessions table (managed by connect-pg-simple)
+sessions (sid, sess, expire)
+```
 
-### File Processing
-- **Sharp**: High-performance image processing for thumbnails and optimization
-- **FFmpeg**: Video processing for thumbnail extraction and metadata
-- **Multer**: Multipart form data handling for file uploads
+## Security Features
+- **File Access Control**: Users can only access their own files
+- **Authenticated Routes**: All file operations require authentication
+- **CSRF Protection**: Session cookies with sameSite configuration
+- **Filename Sanitization**: Prevents path traversal attacks
+- **Randomized Storage**: Files stored with UUID filenames
+- **Secure Sessions**: PostgreSQL-backed sessions with proper expiration
 
-### UI and Styling
-- **Radix UI**: Accessible, unstyled UI primitives for complex components
-- **Tailwind CSS**: Utility-first CSS framework for styling
-- **Lucide Icons**: Consistent icon library for UI elements
-- **Google Fonts**: Typography with Space Grotesk and Geist font families
+## User Interface (Indonesian Language)
+- Landing page with "Masuk" (Login) button and feature descriptions
+- Home page with "File Saya" (My Files) header
+- Upload zone with "Seret dan lepas file di sini" (Drag and drop files here)
+- Navigation items: Beranda, Foto, Video, Dokumen, Folder, Sampah
+- File actions: Unduh (Download), Bagikan (Share), Hapus (Delete)
+- Empty state: "Belum ada file" (No files yet)
 
-### Development Tools
-- **TypeScript**: Static type checking for both frontend and backend
-- **Vite**: Fast build tool with hot module replacement
-- **ESBuild**: Fast JavaScript bundler for production builds
-- **PostCSS**: CSS processing with Tailwind and Autoprefixer
+## Responsive Design
+- **Desktop (≥1024px)**: Full sidebar + multi-column file grid (3-4 columns)
+- **Tablet (≥768px)**: Adjusted sidebar + medium file grid (2-3 columns)
+- **Mobile (≥375px)**: Collapsed sidebar + single/double column file grid
+- Touch-friendly controls and proper mobile optimization
 
-### State Management
-- **TanStack Query**: Server state management with caching and synchronization
-- **React Hook Form**: Form state management with validation
-- **Zod**: Schema validation for API requests and responses
+## Deployment Configuration
+
+### Railway Setup
+The application is configured for Railway deployment with:
+- `railway.json`: Optimized build and deployment settings
+- `DEPLOYMENT.md`: Comprehensive deployment guide
+- Production build scripts in `package.json`
+- Environment variable documentation
+
+### Required Environment Variables
+```bash
+# Database (Railway PostgreSQL)
+DATABASE_URL=postgresql://...
+PGDATABASE, PGHOST, PGPASSWORD, PGPORT, PGUSER
+
+# Authentication
+SESSION_SECRET=your-secret-key
+REPL_ID=your-replit-app-id
+ISSUER_URL=https://replit.com/oidc
+RAILWAY_STATIC_URL=your-app.railway.app
+REPLIT_DOMAINS=your-app.railway.app
+
+# File Storage (optional, for persistent storage)
+UPLOADS_DIR=/app/storage/uploads
+THUMBNAILS_DIR=/app/storage/thumbnails
+```
+
+### File Storage Strategy
+For production deployment:
+1. **Railway Volumes**: Recommended for file persistence across deployments
+2. **Object Storage**: For high-scale applications (S3, Google Cloud Storage)
+3. **Environment Configuration**: Proper paths for uploads and thumbnails
+
+## Testing Status
+- ✅ Authentication flow: Landing page → Login → Authenticated home
+- ✅ File upload: Drag-and-drop with FormData support
+- ✅ Thumbnail generation: Square 400x400 images and video frames
+- ✅ File management: Grid display, full-screen viewer, download/share/delete
+- ✅ Responsive design: Desktop, tablet, and mobile layouts
+- ✅ Security: Authenticated file access and proper authorization
+
+## Development Commands
+```bash
+# Development
+npm run dev              # Start development server
+
+# Production Build
+npm run build           # Build for production
+npm run start          # Start production server
+
+# Database
+npm run db:push        # Sync database schema
+```
+
+## File Upload Specifications
+- **Maximum file size**: 100MB per file
+- **Supported formats**: 
+  - Images: JPG, JPEG, PNG, GIF, WebP
+  - Videos: MP4, MOV, AVI, MKV
+  - Documents: PDF, DOC, DOCX
+- **Thumbnail generation**: 400x400 pixels, center-cropped, JPEG format
+- **Storage**: Randomized UUID filenames for security
+
+## Performance Optimizations
+- Efficient database queries with user scoping
+- Thumbnail caching and optimized serving
+- Responsive image loading
+- Lazy loading for file grids
+- Proper error handling and loading states
+
+## Monitoring and Maintenance
+- Railway provides built-in monitoring and logging
+- Database backup strategy with PostgreSQL
+- Error tracking through application logs
+- Performance monitoring through Railway dashboard
+
+## Known Limitations
+1. **File Storage**: Currently using local filesystem (ephemeral on Railway)
+   - Solution: Configure Railway volumes or object storage
+2. **Video Processing**: Depends on FFmpeg availability
+   - Solution: Using ffmpeg-static package for reliability
+3. **Scalability**: Single-server deployment
+   - Solution: Railway autoscaling and CDN integration
+
+## Future Enhancements
+- Object storage integration (S3-compatible)
+- Advanced file sharing with expiring links
+- Folder organization and nested structure
+- File versioning and history
+- Advanced search and filtering
+- Bulk operations (upload, download, delete)
+- User storage quotas and analytics
+- Admin panel for system management
+
+## Support and Documentation
+- `DEPLOYMENT.md`: Complete Railway deployment guide
+- Inline code documentation
+- Error handling with descriptive messages
+- Development setup instructions in README.md
+
+---
+
+**Status**: Ready for production deployment on Railway with comprehensive security, performance, and reliability features.

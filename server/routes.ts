@@ -20,6 +20,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
+  // Health check route (public, for Railway health probes)
+  app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
@@ -123,28 +128,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve files
-  app.get('/api/files/serve/:filename', (req, res) => {
-    const { filename } = req.params;
-    const filePath = path.join('uploads', filename);
-    
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).json({ message: "File not found" });
-    }
+  // Serve files (with authentication and authorization)
+  app.get('/api/files/serve/:filename', isAuthenticated, async (req: any, res) => {
+    try {
+      const { filename } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Find the file in database to ensure user owns it
+      const files = await storage.getFilesByUserId(userId);
+      const file = files.find(f => path.basename(f.path) === filename);
+      
+      if (!file) {
+        return res.status(404).json({ message: "File not found" });
+      }
+      
+      const filePath = path.join(process.env.UPLOADS_DIR || 'uploads', filename);
+      
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ message: "File not found" });
+      }
 
-    res.sendFile(path.resolve(filePath));
+      res.sendFile(path.resolve(filePath));
+    } catch (error) {
+      console.error("Error serving file:", error);
+      res.status(500).json({ message: "Failed to serve file" });
+    }
   });
 
-  // Serve thumbnails
-  app.get('/api/files/thumbnail/:filename', (req, res) => {
-    const { filename } = req.params;
-    const filePath = path.join('thumbnails', filename);
-    
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).json({ message: "Thumbnail not found" });
-    }
+  // Serve thumbnails (with authentication and authorization)
+  app.get('/api/files/thumbnail/:filename', isAuthenticated, async (req: any, res) => {
+    try {
+      const { filename } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Find the file in database to ensure user owns it
+      const files = await storage.getFilesByUserId(userId);
+      const file = files.find(f => f.thumbnailPath && path.basename(f.thumbnailPath) === filename);
+      
+      if (!file) {
+        return res.status(404).json({ message: "Thumbnail not found" });
+      }
+      
+      const filePath = path.join(process.env.THUMBNAILS_DIR || 'thumbnails', filename);
+      
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ message: "Thumbnail not found" });
+      }
 
-    res.sendFile(path.resolve(filePath));
+      res.sendFile(path.resolve(filePath));
+    } catch (error) {
+      console.error("Error serving thumbnail:", error);
+      res.status(500).json({ message: "Failed to serve thumbnail" });
+    }
   });
 
   // Delete file

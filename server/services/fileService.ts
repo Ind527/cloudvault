@@ -3,10 +3,11 @@ import { spawn } from 'child_process';
 import path from 'path';
 import fs from 'fs/promises';
 import { randomUUID } from 'crypto';
+import ffmpegPath from 'ffmpeg-static';
 
 export class FileService {
-  private uploadDir = 'uploads';
-  private thumbnailDir = 'thumbnails';
+  private uploadDir = process.env.UPLOADS_DIR || 'uploads';
+  private thumbnailDir = process.env.THUMBNAILS_DIR || 'thumbnails';
 
   constructor() {
     this.ensureDirectories();
@@ -23,12 +24,23 @@ export class FileService {
 
   async saveFile(buffer: Buffer, originalName: string, mimeType: string): Promise<string> {
     const fileId = randomUUID();
-    const extension = path.extname(originalName);
+    // Sanitize file extension and prevent path traversal
+    const extension = this.sanitizeExtension(path.extname(originalName));
     const filename = `${fileId}${extension}`;
     const filepath = path.join(this.uploadDir, filename);
 
     await fs.writeFile(filepath, buffer);
     return filepath;
+  }
+
+  private sanitizeExtension(ext: string): string {
+    // Remove any path separators and ensure single extension
+    const cleaned = ext.replace(/[/\\]/g, '').toLowerCase();
+    // Only allow alphanumeric and common file extensions
+    if (!/^\.[a-z0-9]{1,5}$/.test(cleaned)) {
+      return '.bin'; // Default for unknown extensions
+    }
+    return cleaned;
   }
 
   async generateImageThumbnail(filePath: string): Promise<string> {
@@ -51,7 +63,7 @@ export class FileService {
       const fileId = randomUUID();
       const thumbnailPath = path.join(this.thumbnailDir, `${fileId}.jpg`);
 
-      const ffmpeg = spawn('ffmpeg', [
+      const ffmpeg = spawn(ffmpegPath!, [
         '-i', filePath,
         '-ss', '00:00:01',
         '-vframes', '1',
